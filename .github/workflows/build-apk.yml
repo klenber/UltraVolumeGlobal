@@ -2,37 +2,54 @@ name: Build UltraVolume Global 3.0.0
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Compilar APK
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Descargar repositorio
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
+      # 2. Instalar Java 17
       - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      # 3. Configurar Gradle
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      # 4. Extraer código fuente
       - name: Extraer proyecto
+        shell: bash
         run: |
-          unzip -q UltraVolumeGlobal_3.0.0_source.zip -d source
+          set -e
 
-      - name: Compilar APK
-        run: |
-          cd source/UltraVolumeGlobal_3_0
-          gradle --no-daemon assembleDebug
+          mkdir -p source
 
-      - name: Guardar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: UltraVolumeGlobal-3.0.0-APK
-          path: source/UltraVolumeGlobal_3_0/app/build/outputs/apk/debug/app-debug.apk
+          ZIP_FILE=$(find . -maxdepth 2 -type f -name "*.zip" \
+            ! -path "./.git/*" | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No se encontró el ZIP del proyecto."
+            exit 1
+          fi
+
+          echo "Archivo encontrado: $ZIP_FILE"
+
+          unzip -q "$ZIP_FILE" -d source
+
+      # 5. Detectar carpeta Grad
