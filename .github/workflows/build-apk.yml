@@ -52,4 +52,66 @@ jobs:
 
           unzip -q "$ZIP_FILE" -d source
 
-      # 5. Detectar carpeta Grad
+      # 5. Detectar carpeta Gradle
+      - name: Detectar proyecto Android
+        shell: bash
+        run: |
+          set -e
+
+          SETTINGS_FILE=$(find source -type f \
+            \( -name "settings.gradle.kts" \
+            -o -name "settings.gradle" \) \
+            -print -quit)
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: No se encontró settings.gradle."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+
+          echo "Proyecto encontrado: $PROJECT_DIR"
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      # 6. Compilar aplicación
+      - name: Compilar APK
+        shell: bash
+        run: |
+          set -e
+
+          cd "$PROJECT_DIR"
+
+          gradle --no-daemon assembleDebug
+
+      # 7. Preparar APK
+      - name: Preparar APK
+        shell: bash
+        run: |
+          set -e
+
+          mkdir -p dist
+
+          APK=$(find "$PROJECT_DIR" -type f \
+            -path "*/build/outputs/apk/debug/*.apk" \
+            -print -quit)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: No se encontró el APK compilado."
+            exit 1
+          fi
+
+          cp "$APK" dist/UltraVolumeGlobal-3.0.0.apk
+
+          echo "APK preparado correctamente."
+
+          ls -lh dist/
+
+      # 8. Publicar APK
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltraVolumeGlobal-3.0.0-APK
+          path: dist/UltraVolumeGlobal-3.0.0.apk
+          if-no-files-found: error
+          retention-days: 30
