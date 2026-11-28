@@ -1,0 +1,38 @@
+name: Build UltraVolume Global 2.4.0
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extraer proyecto
+        run: |
+          unzip -q UltraVolumeGlobal_2.4.0_source_mobilebuild.zip -d source
+
+      - name: Compilar APK
+        run: |
+          cd source/UltraVolumeGlobal_2_4
+          gradle --no-daemon assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltraVolumeGlobal-2.4.0-APK
+          path: source/UltraVolumeGlobal_2_4/app/build/outputs/apk/debug/app-debug.apk
